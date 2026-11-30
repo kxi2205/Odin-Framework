@@ -263,7 +263,22 @@ def _infer_library(filename: str) -> str:
     """Infer library name from filename."""
     filename_lower = filename.lower()
     
-    libraries = ["pandas", "numpy", "requests", "flask", "django", "fastapi", "torch", "record_tools"]
+    #libraries = ["pandas", "numpy", "requests", "flask", "django", "fastapi", "torch", "record_tools"]
+    libraries = [
+    "pandas",
+    "numpy",
+    "sklearn",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "pydantic",
+    "requests",
+    "flask",
+    "django",
+    "fastapi",
+    "torch",
+    "record_tools"
+]
     for lib in libraries:
         if lib in filename_lower:
             return lib

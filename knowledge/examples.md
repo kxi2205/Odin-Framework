@@ -284,3 +284,299 @@ from collections.abc import MutableMapping
 # Subclassing MutableMapping requires implementing:
 # __getitem__, __setitem__, __delitem__, __iter__, and __len__.
 ```
+
+
+# Example: Pandas merge creates unexpected duplicate rows
+Category: library_api
+Error:
+```
+Unexpected increase in row count after pandas merge
+```
+Fix:
+```python
+# Duplicate keys on both sides can create many-to-many matches.
+# Check key uniqueness before merging:
+print(left["id"].duplicated().sum())
+print(right["id"].duplicated().sum())
+
+# Validate the intended relationship:
+result = pd.merge(
+    left,
+    right,
+    on="id",
+    how="left",
+    validate="many_to_one"
+)
+```
+
+# Example: Pandas chained assignment warning
+Category: library_api
+Error:
+```
+SettingWithCopyWarning: A value is trying to be set on a copy of a DataFrame
+```
+Fix:
+```python
+# Use .loc for explicit assignment:
+df.loc[df["age"] > 30, "category"] = "Senior"
+
+# If creating a separate DataFrame for modification:
+filtered = df.loc[df["age"] > 30].copy()
+filtered["category"] = "Senior"
+```
+
+# Example: Pandas KeyError for missing column
+Category: library_api
+Error:
+```
+KeyError: 'column_name'
+```
+Fix:
+```python
+# Inspect the actual column names:
+print(df.columns.tolist())
+
+# Remove accidental whitespace from column names:
+df.columns = df.columns.str.strip()
+
+# Verify required columns:
+required = ["age", "salary"]
+missing = set(required) - set(df.columns)
+
+if missing:
+    raise KeyError(f"Missing columns: {missing}")
+```
+
+# Example: Pandas numeric conversion with invalid strings
+Category: library_api
+Error:
+```
+ValueError: Unable to parse string
+```
+Fix:
+```python
+# Convert invalid numerical strings to NaN:
+df["amount"] = pd.to_numeric(
+    df["amount"],
+    errors="coerce"
+)
+```
+
+# Example: Pandas datetime parsing
+Category: library_api
+Error:
+```
+ValueError: time data does not match format
+```
+Fix:
+```python
+# Convert invalid date values to NaT:
+df["date"] = pd.to_datetime(
+    df["date"],
+    errors="coerce"
+)
+```
+
+# Example: NumPy broadcasting shape mismatch
+Category: library_api
+Error:
+```
+ValueError: operands could not be broadcast together with shapes
+```
+Fix:
+```python
+# Inspect array dimensions before arithmetic:
+print(a.shape)
+print(b.shape)
+
+# Reshape only when dimensions represent the intended operation:
+b = b.reshape(1, -1)
+result = a + b
+```
+
+# Example: NumPy boolean indexing with multiple conditions
+Category: library_api
+Error:
+```
+ValueError: The truth value of an array with more than one element is ambiguous
+```
+Fix:
+```python
+# Use element-wise logical operators and parentheses:
+mask = (arr > 10) & (arr < 50)
+
+# Do not use Python 'and' or 'or' between NumPy arrays.
+filtered = arr[mask]
+```
+
+# Example: Scikit-learn inconsistent sample counts
+Category: library_api
+Error:
+```
+ValueError: Found input variables with inconsistent numbers of samples
+```
+Fix:
+```python
+# Verify that feature and target sample counts match:
+assert len(X) == len(y)
+
+# Split features and target together:
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+```
+
+# Example: Scikit-learn unknown category during transform
+Category: library_api
+Error:
+```
+ValueError: Found unknown categories during transform
+```
+Fix:
+```python
+# Configure the encoder to ignore unseen categories:
+encoder = OneHotEncoder(
+    handle_unknown="ignore",
+    sparse_output=False
+)
+
+# Fit on training data and transform test data:
+encoder.fit(X_train)
+X_test_encoded = encoder.transform(X_test)
+```
+
+# Example: Scikit-learn preprocessing data leakage
+Category: uncommon_pattern
+Error:
+```
+Unexpectedly high validation or test performance due to preprocessing leakage
+```
+Fix:
+```python
+# Split data before fitting preprocessing:
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Fit only on training data:
+scaler.fit(X_train)
+
+# Apply learned transformation to test data:
+X_test_scaled = scaler.transform(X_test)
+```
+
+# Example: Scikit-learn predict called before fitting
+Category: library_api
+Error:
+```
+NotFittedError: This estimator instance is not fitted yet
+```
+Fix:
+```python
+# Fit the estimator before prediction:
+model.fit(X_train, y_train)
+
+# Then predict:
+predictions = model.predict(X_test)
+```
+
+# Example: Matplotlib Axes object has no attribute show
+Category: library_api
+Error:
+```
+AttributeError: 'Axes' object has no attribute 'show'
+```
+Fix:
+```python
+# Display using pyplot:
+fig, ax = plt.subplots()
+ax.plot([1, 2, 3], [4, 5, 6])
+plt.show()
+
+# In headless execution, save instead:
+fig.savefig("plot.png")
+plt.close(fig)
+```
+
+# Example: Seaborn barplot deprecated ci parameter
+Category: version_specific
+Error:
+```
+FutureWarning: The `ci` parameter is deprecated
+```
+Fix:
+```python
+# Modern Seaborn uses errorbar:
+sns.barplot(
+    data=df,
+    x="department",
+    y="salary",
+    errorbar=("ci", 95)
+)
+
+# Use errorbar=None to hide uncertainty intervals.
+```
+
+# Example: Seaborn countplot versus barplot
+Category: library_api
+Error:
+```
+Incorrect aggregation when using barplot to count categorical observations
+```
+Fix:
+```python
+# countplot counts observations in each category:
+sns.countplot(data=df, x="department")
+
+# barplot estimates a numerical statistic:
+sns.barplot(data=df, x="department", y="salary")
+```
+
+# Example: JSON serialization of Pandas Timestamp
+Category: library_api
+Error:
+```
+TypeError: Object of type Timestamp is not JSON serializable
+```
+Fix:
+```python
+# Convert Pandas timestamps to ISO-formatted strings:
+payload = {
+    "created_at": timestamp.isoformat()
+}
+
+json_text = json.dumps(payload)
+```
+
+# Example: FileNotFoundError caused by relative path
+Category: common_error
+Error:
+```
+FileNotFoundError: [Errno 2] No such file or directory
+```
+Fix:
+```python
+from pathlib import Path
+
+# Resolve paths relative to a known directory:
+base_dir = Path(__file__).resolve().parent
+file_path = base_dir / "data" / "input.csv"
+
+if not file_path.exists():
+    raise FileNotFoundError(file_path)
+```
+
+# Example: ModuleNotFoundError due to incorrect import name
+Category: common_error
+Error:
+```
+ModuleNotFoundError: No module named 'sklearn'
+```
+Fix:
+```python
+# Install scikit-learn in the active Python environment:
+# python -m pip install scikit-learn
+
+# Import using its module name:
+import sklearn
+```

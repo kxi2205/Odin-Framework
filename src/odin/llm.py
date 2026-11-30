@@ -271,10 +271,14 @@ def _build_single_file_generate_prompt(
         "- Write complete, runnable Python code\n"
         "- Do not use markdown code fences (```)\n"
         "- Include all necessary imports\n"
+        "- If the task requires reading input and printing output, include an if __name__ == '__main__' entry point.\n"
+        "- Keep the core solution in reusable functions so that it can also be tested using Python assertions.\n"
+        "- Do not execute sample inputs or hardcode expected outputs.\n"
         "- Write clean, well-structured code\n\n"
         "Generate only the code, nothing else."
     )
 
+#CHANGED HERE
 
 def _build_multi_file_generate_prompt(
     requirement: str,

@@ -174,7 +174,7 @@ def retrieve_node(state: GraphState) -> dict[str, Any]:
         return {"last_retrieval": record}
 
     logger.info("Triggering retrieval: %s", decision_reason)
-    query = f"{error_analysis.category} error: {execution.stderr[:500]}"
+    query = f"{error_analysis.category} error: {execution.stderr[:1000]}" #CHANGED HERE
     record = _get_retriever().retrieve(
         query=query, category=error_analysis.category, iteration=iteration
     )
