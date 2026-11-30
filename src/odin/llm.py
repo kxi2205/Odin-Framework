@@ -1,10 +1,10 @@
-"""LLM interface for code generation and repair using Google Gemini.
+"""LLM interface for code generation and repair using Groq GPT-OSS-120B.
 
 Handles:
 - Initial code generation (with optional past-run context from run_memory)
 - Code repair given execution errors and optional RAG-retrieved docs
 - User-feedback re-prompting (continuing an unresolved run)
-- Token usage tracking from Gemini API response metadata
+- Token usage tracking from LangChain/Groq response metadata
 """
 from __future__ import annotations
 
@@ -13,43 +13,45 @@ import re
 import time
 from typing import Optional
 
-from google import genai
-from google.genai import types
+from langchain_groq import ChatGroq
 
 from odin.config import config
 from odin.state import FileContent, PastRunContext, RetrievalRecord, TokenUsage
 
 logger = logging.getLogger(__name__)
 
-_GEN_CFG = types.GenerateContentConfig(temperature=0.2, max_output_tokens=4096)
-_RETRYABLE_STATUS_TOKENS = ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+_RETRYABLE_STATUS_TOKENS = (
+    "503", "429", "500", "502", "504",
+    "UNAVAILABLE", "RESOURCE_EXHAUSTED", "RATE_LIMIT", "SERVICE_UNAVAILABLE",
+)
 
 
-def _get_client() -> genai.Client:
-    """Create a Gemini client lazily using the configured API key."""
-    return genai.Client(api_key=config.gemini_api_key)
+def _get_llm() -> ChatGroq:
+    """Create a Groq chat model lazily using the configured API key."""
+    return ChatGroq(
+        api_key=config.groq_api_key,
+        model=config.groq_model,
+        temperature=0.2,
+        max_tokens=4096,
+    )
 
 
 def _generate_with_retry(prompt: str, max_retries: int = 3):
-    """Call Gemini generate_content with exponential backoff on transient 503/429 errors."""
-    client = _get_client()
+    """Call GPT-OSS-120B through Groq with exponential backoff."""
+    llm = _get_llm()
     last_exc: Exception | None = None
     for attempt in range(max_retries):
         try:
-            return client.models.generate_content(
-                model=config.gemini_model,
-                contents=prompt,
-                config=_GEN_CFG,
-            )
+            return llm.invoke(prompt)
         except Exception as exc:
             last_exc = exc
             msg = str(exc)
-            is_retryable = any(tok in msg for tok in _RETRYABLE_STATUS_TOKENS)
+            is_retryable = any(tok in msg.upper() for tok in _RETRYABLE_STATUS_TOKENS)
             if not is_retryable or attempt == max_retries - 1:
                 raise
             delay = 2 ** attempt
             logger.warning(
-                "Transient Gemini error (%s); retrying in %ds (attempt %d/%d)",
+                "Transient Groq error (%s); retrying in %ds (attempt %d/%d)",
                 msg[:120], delay, attempt + 1, max_retries,
             )
             time.sleep(delay)
@@ -57,16 +59,51 @@ def _generate_with_retry(prompt: str, max_retries: int = 3):
     raise last_exc
 
 
+def _extract_content(response) -> str:
+    """Extract text content from an AIMessage, including list-based content."""
+    content = getattr(response, "content", "")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and isinstance(item.get("text"), str):
+                parts.append(item["text"])
+        return "".join(parts)
+    return str(content)
+
+
 def _extract_token_usage(
     response,
     iteration: int,
     call_type: str,
 ) -> TokenUsage:
-    """Safely extract TokenUsage from a google-genai response."""
+    """Safely extract token usage from LangChain/Groq response metadata."""
     usage = getattr(response, "usage_metadata", None)
-    input_tokens = getattr(usage, "prompt_token_count", 0) or 0
-    output_tokens = getattr(usage, "candidates_token_count", 0) or 0
-    total_tokens = getattr(usage, "total_token_count", 0) or (input_tokens + output_tokens)
+
+    if usage is not None:
+        if isinstance(usage, dict):
+            input_tokens = usage.get("input_tokens", 0) or 0
+            output_tokens = usage.get("output_tokens", 0) or 0
+            total_tokens = usage.get("total_tokens", input_tokens + output_tokens) or 0
+        else:
+            input_tokens = getattr(usage, "input_tokens", 0) or 0
+            output_tokens = getattr(usage, "output_tokens", 0) or 0
+            total_tokens = getattr(usage, "total_tokens", input_tokens + output_tokens) or 0
+    else:
+        input_tokens = 0
+        output_tokens = 0
+        total_tokens = 0
+
+        response_metadata = getattr(response, "response_metadata", {}) or {}
+        token_usage = response_metadata.get("token_usage", {})
+        if isinstance(token_usage, dict):
+            input_tokens = token_usage.get("prompt_tokens", 0) or 0
+            output_tokens = token_usage.get("completion_tokens", 0) or 0
+            total_tokens = token_usage.get("total_tokens", input_tokens + output_tokens) or 0
+
     return TokenUsage(
         iteration=iteration,
         call_type=call_type,  # type: ignore[arg-type]
@@ -111,7 +148,7 @@ def generate_code(
     response = _generate_with_retry(prompt)
 
     token_usage = _extract_token_usage(response, iteration, "generate")
-    files = _parse_code_response(response.text or "", is_multi_file)
+    files = _parse_code_response(_extract_content(response), is_multi_file)
     logger.info("Generated %d file(s), tokens: %d", len(files), token_usage.total_tokens)
     return files, token_usage
 
@@ -161,7 +198,7 @@ def repair_code(
 
     token_usage = _extract_token_usage(response, iteration, "repair")
     is_multi = len(previous_files) > 1
-    files = _parse_code_response(response.text or "", is_multi)
+    files = _parse_code_response(_extract_content(response), is_multi)
     logger.info("Repaired %d file(s), tokens: %d", len(files), token_usage.total_tokens)
     return files, token_usage
 
@@ -194,7 +231,7 @@ def apply_feedback(
     response = _generate_with_retry(prompt)
 
     token_usage = _extract_token_usage(response, iteration, "feedback")
-    files = _parse_code_response(response.text or "", is_multi)
+    files = _parse_code_response(_extract_content(response), is_multi)
     logger.info("Feedback revision produced %d file(s), tokens: %d", len(files), token_usage.total_tokens)
     return files, token_usage
 

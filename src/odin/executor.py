@@ -2,7 +2,7 @@
 
 Supports:
 - Isolated temporary working directory for BOTH single-file and multi-file runs
-- Secret-stripped child environment (GEMINI_API_KEY etc. never leaked to user code)
+- Secret-stripped child environment (GROQ_API_KEY, tokens, etc. never leaked to user code)
 - Hard wall-clock timeout enforcement
 - OS resource limits:
   * Unix: resource.setrlimit (CPU, memory, file size)
@@ -190,7 +190,7 @@ def _build_test_harness_code(rel_main: str, test_cases: str, result_filename: st
         import traceback
 
         sys.argv = [{rel_main!r}]
-        ns = runpy.run_path({rel_main!r}, run_name="__odin_tested__")
+        ns = runpy.run_path({rel_main!r}, run_name="__main__")   #CHANGED HERE
 
         result_path = {result_filename!r}
         can_split = {can_split_asserts!r}

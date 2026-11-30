@@ -99,6 +99,7 @@ def ingest_documentation(
                 "doc_type": "documentation",
                 "chunk_index": i,
                 "library": _infer_library(doc_file.name),
+                "category": "library_api"
             }
             
             collection.upsert(
@@ -262,7 +263,7 @@ def _infer_library(filename: str) -> str:
     """Infer library name from filename."""
     filename_lower = filename.lower()
     
-    libraries = ["pandas", "numpy", "requests", "flask", "django", "fastapi", "torch"]
+    libraries = ["pandas", "numpy", "requests", "flask", "django", "fastapi", "torch", "record_tools"]
     for lib in libraries:
         if lib in filename_lower:
             return lib

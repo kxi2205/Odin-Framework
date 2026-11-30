@@ -104,7 +104,7 @@ def health_check() -> dict[str, Any]:
     persistence = RunHistoryPersistence()
     return {
         "status": "ok",
-        "model": config.gemini_model,
+        "model": config.groq_model,
         "sandbox_mode": config.sandbox_mode,
         "max_iterations": config.max_iterations,
         "execution_timeout": config.execution_timeout,

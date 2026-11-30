@@ -217,7 +217,7 @@ class OdinTUI(App):
                 yield HistoryPanel(id="history-widget")
 
         with Container(id="status-container"):
-            yield Static(f"Ready — model: {config.gemini_model}", id="status-widget")
+            yield Static(f"Ready — model: {config.groq_model}", id="status-widget")
 
         yield Footer()
 
@@ -358,9 +358,9 @@ class OdinTUI(App):
         elif run_history.error_message:
             output_widget.update(
                 f"=== Pipeline / API Error ===\n"
-                f"Model: {config.gemini_model}\n"
+                f"Model: {config.groq_model}\n"
                 f"{run_history.error_message}\n\n"
-                f"Tip: Check GEMINI_API_KEY / GEMINI_MODEL in .env or see odin.log for full traceback."
+                f"Tip: Check GROQ_API_KEY / GROQ_MODEL in .env or see odin.log for full traceback."
             )
 
         # Iteration transparency panel

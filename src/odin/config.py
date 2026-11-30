@@ -21,11 +21,13 @@ class OdinConfig(BaseModel):
     """Global configuration for ODIN framework."""
 
     # ── LLM ───────────────────────────────────────────────────────────────
-    gemini_api_key: str = Field(
-        default_factory=lambda: os.getenv("GEMINI_API_KEY", "")
+    groq_api_key: str = Field(
+        default_factory=lambda: os.getenv("GROQ_API_KEY", "")
     )
-    gemini_model: str = Field(
-        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    groq_model: str = Field(
+        default_factory=lambda: os.getenv(
+            "GROQ_MODEL", "openai/gpt-oss-120b"
+        )
     )
 
     # ── Pipeline ──────────────────────────────────────────────────────────
@@ -82,8 +84,8 @@ class OdinConfig(BaseModel):
 
     def validate_config(self) -> None:
         """Raise if required configuration is missing."""
-        if not self.gemini_api_key:
-            raise ValueError("GEMINI_API_KEY environment variable is required")
+        if not self.groq_api_key:
+            raise ValueError("GROQ_API_KEY environment variable is required")
 
     def ensure_directories(self) -> None:
         """Create all required directories if they do not already exist."""

@@ -12,7 +12,7 @@ ODIN iteratively generates, executes in an isolated sandbox, verifies test cases
 User / Benchmark Task
         │
         ▼
-  generate_node (Gemini via google-genai)
+  generate_node (Groq GPT-OSS-120B via langchain-groq)
         │
         ▼
   execute_node (Isolated temp-dir sandbox + OS limits / optional Docker + test-case & stdout verifier)
@@ -37,7 +37,7 @@ User / Benchmark Task
   - **Textual Terminal UI** (`src/odin/tui.py`): Interactive terminal interface (`python -m odin`).
 - **Hardened Sandbox Execution** (`src/odin/executor.py`):
   - Runs **both** single-file and multi-file code inside an isolated temporary directory (`cwd=tmp_dir`).
-  - Strips secret environment variables (`GEMINI_API_KEY`, tokens, etc.) from child processes.
+  - Strips secret environment variables (`GROQ_API_KEY`, tokens, etc.) from child processes.
   - Enforces wall-clock timeout, Unix `resource.setrlimit`, Windows Win32 Job Object memory/process caps, and optional Docker container isolation (`ODIN_SANDBOX_MODE=docker`, `--network none`).
   - Functional verification via Python `assert` test suites (`test_cases`) and/or `expected_output` comparison (computes **Test Pass Rate** & **Partial Repair Rate**).
 - **Research Experiment Harness** (`experiments/`):
@@ -56,10 +56,10 @@ uv sync
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and add your Gemini API key:
+Edit `.env` and add your Groq API key:
 ```env
-GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-flash-lite-latest
+GROQ_API_KEY=your_api_key_here
+GROQ_MODEL=openai/gpt-oss-120b
 ODIN_MAX_ITERATIONS=3
 ODIN_EXECUTION_TIMEOUT=5
 ODIN_SANDBOX_MODE=subprocess
@@ -129,7 +129,7 @@ src/odin/
 ├── error_classifier.py        # 6-category heuristic traceback classifier
 ├── executor.py                # Isolated sandbox + test-case & expected-output verifier
 ├── graph.py                   # LangGraph workflow definition
-├── llm.py                     # google-genai client with retry, history & token tracking
+├── llm.py                     # ChatGroq client with retry, history & token tracking
 ├── nodes.py                   # Graph nodes (generate, feedback, execute, verify, analyze, retrieve, repair)
 ├── persistence.py             # Per-run folder persistence & batch metrics
 ├── routing.py                 # Deterministic Adaptive RAG routing table

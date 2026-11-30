@@ -271,9 +271,9 @@ with st.sidebar:
     )
 
     st.divider()
-    st.markdown(f"**Model:** `{config.gemini_model}`")
+    st.markdown(f"**Model:** `{config.groq_model}`")
     st.markdown(f"**Sandbox:** `{config.sandbox_mode}` (isolated temp dir)")
-    st.markdown(f"**API Key:** {'Configured' if config.gemini_api_key else 'Missing in .env'}")
+    st.markdown(f"**API Key:** {'Configured' if config.groq_api_key else 'Missing in .env'}")
 
 persistence = RunHistoryPersistence()
 
@@ -323,8 +323,8 @@ with tab_debug:
     run_clicked = st.button("Run ODIN Pipeline", type="primary", disabled=not requirement.strip())
 
     if run_clicked:
-        if not config.gemini_api_key:
-            st.error("GEMINI_API_KEY is missing. Please add it to your `.env` file.")
+        if not config.groq_api_key:
+            st.error("GROQ_API_KEY is missing. Please add it to your `.env` file.")
         else:
             with st.spinner(f"Running ODIN ({experiment_mode})..."):
                 backend = _get_backend(use_run_memory)
